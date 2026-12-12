@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Birthday Quest! 🎂</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #131126;
+      --card: #1e1b3a;
+      --card-border: #363062;
+      --primary: #ff6b6b;
+      --secondary: #ffd166;
+      --accent: #4ecdc4;
+      --text: #f7f7ff;
+      --muted: #b8b5d6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #25204a 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3 { font-family: 'Fredoka', system-ui, sans-serif; }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .screen {
+      display: none;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 48px 20px 60px;
+      animation: fadeUp 0.45s ease;
+    }
+
+    .screen.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Intro Birthday Screen */
+    .intro-box {
+      max-width: 580px;
+      margin: 20px auto 0;
+      background: var(--card);
+      border: 3px solid var(--card-border);
+      border-radius: 28px;
+      padding: 34px 26px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(78, 205, 196, 0.16);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    .intro-photo {
+      width: 215px;
+      height: 215px;
+      margin: 0 auto 18px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 4px solid var(--secondary);
+      box-shadow: 0 12px 28px rgba(255, 209, 102, 0.22);
+      background: #100e20;
+    }
+
+    .intro-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .intro-box h1 {
+      font-size: 2.2rem;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    .intro-box p {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.65;
+      margin-bottom: 24px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #ff8e53);
+      color: #fff;
+      border: none;
+      padding: 15px 30px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: 0 7px 0 #b83b3b, 0 14px 24px rgba(255, 107, 107, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .btn-primary:active {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 #b83b3b;
+    }
+
+    /* HUD */
+    .hud {
+      background: var(--card);
+      border: 2px solid var(--card-border);
+      border-radius: 20px;
+      padding: 16px 20px;
+      margin-bottom: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .hud-stats { display: flex; gap: 12px; align-items: center; }
+
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.06);
+      padding: 6px 14px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .stat-pill span { color: var(--secondary); }
+
+    .progress-wrap {
+      flex: 1;
+      min-width: 200px;
+      background: #121024;
+      height: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--secondary));
+      transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .section-title { text-align: center; margin-bottom: 24px; }
+    .section-title h2 { font-size: 2rem; margin-bottom: 6px; }
+    .section-title p { color: var(--muted); }
+
+    .quest-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 22px;
+    }
+
+    .quest-card {
+      background: var(--card);
+      border: 2px solid var(--card-border);
+      border-radius: 22px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 360px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .quest-card.unlocked {
+      border-color: var(--accent);
+      box-shadow: 0 10px 30px rgba(78, 205, 196, 0.14);
+    }
+
+    .level-tag {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--secondary);
+      margin-bottom: 10px;
+    }
+
+    .minigame-box {
+      text-align: center;
+      padding: 18px 10px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .gift-btn {
+      font-size: 3.6rem;
+      background: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+      user-select: none;
+    }
+    .gift-btn:active { transform: scale(0.88) rotate(-6deg); }
+
+    /* Level 2: 2x2 Mystery Tiles */
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 76px);
+      gap: 10px;
+    }
+
+    .mystery-tile {
+      width: 76px;
+      height: 76px;
+      background: #2b2754;
+      border: 2px solid var(--card-border);
+      border-radius: 16px;
+      font-size: 1.8rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, opacity 0.25s ease, background 0.15s ease;
+      user-select: none;
+    }
+
+    .mystery-tile:hover { background: #3b3570; transform: scale(1.05); }
+    .mystery-tile.cleared {
+      opacity: 0;
+      transform: scale(0.5) rotate(12deg);
+      pointer-events: none;
+    }
+
+    .balloons-row { display: flex; gap: 16px; justify-content: center; }
+
+    .balloon {
+      font-size: 2.8rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+      user-select: none;
+    }
+    .balloon:hover { transform: scale(1.15); }
+    .balloon.popped { opacity: 0; pointer-events: none; transform: scale(1.6); }
+
+    .charge-bar {
+      width: 100%;
+      height: 14px;
+      background: #121024;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+    }
+
+    .charge-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.15s ease;
+    }
+
+    .btn-small {
+      background: var(--accent);
+      color: #131126;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .memory-content { display: none; animation: fadeUp 0.4s ease; }
+    .quest-card.unlocked .minigame-box { display: none; }
+    .quest-card.unlocked .memory-content { display: block; }
+
+    .photo-frame {
+      width: 100%;
+      height: 280px;
+      background: #100e20;
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .photo-frame.rotate-fix img {
+      width: 280px;
+      height: 280px;
+      object-fit: contain;
+      transform: rotate(-90deg);
+    }
+
+    .memory-note h3 {
+      font-size: 1.2rem;
+      margin-bottom: 6px;
+      color: var(--secondary);
+    }
+
+    .memory-note p {
+      font-size: 0.94rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* Finale */
+    .finale-cta {
+      margin-top: 34px;
+      text-align: center;
+      padding: 28px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(255,107,107,0.18), rgba(255,209,102,0.18));
+      border: 2px dashed var(--secondary);
+      display: none;
+    }
+    .finale-cta.visible { display: block; animation: fadeUp 0.5s ease; }
+
+    .cake-stage {
+      text-align: center;
+      background: var(--card);
+      border: 3px solid var(--secondary);
+      border-radius: 28px;
+      padding: 36px 24px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .cake-emoji {
+      font-size: 5rem;
+      cursor: pointer;
+      display: inline-block;
+      margin: 12px 0;
+      user-select: none;
+      transition: transform 0.2s ease;
+    }
+    .cake-emoji:hover { transform: scale(1.08); }
+
+    .final-letter {
+      margin-top: 24px;
+      text-align: left;
+      background: rgba(19, 17, 38, 0.75);
+      padding: 24px;
+      border-radius: 18px;
+      border: 1px solid var(--card-border);
+      line-height: 1.75;
+      color: var(--text);
+      display: none;
+    }
+    .final-letter.visible { display: block; animation: fadeUp 0.5s ease; }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <video id="bg-music" playsinline autoplay loop preload="auto" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;">
+    <source src="bg-music.mp4" type="video/mp4">
+    <source src="bg-music.mp3" type="audio/mpeg">
+    <source src="bg-music.m4a" type="audio/mp4">
+  </video>
+
+  <!-- SCREEN 1: BIRTHDAY INTRO PIC (pic1.jpg) -->
+  <section id="screen-intro" class="screen active">
+    <div class="intro-box">
+      <div class="badge">✨ BIRTHDAY QUEST: LEVEL UP!</div>
+      <div class="intro-photo">
+        <img src="pic1.jpg" alt="Birthday Throwback">
+      </div>
+      <h1>Happy Birthday, <span style="color: var(--secondary);">Bro</span>!</h1>
+      <p>
+        Look at that innocent little smile right there—crossed arms, rosy cheeks, and zero clue how chaotic and awesome he was about to grow up to be.
+        Having you in my life as my brother—not by blood, but by choice and heart—is genuinely one of the biggest blessings I could ask for.
+        Ready to unlock the rest of your journey?
+      </p>
+      <button class="btn-primary" id="start-btn">▶ Press Start</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: MEMORY QUEST -->
+  <section id="screen-quest" class="screen">
+    <div class="hud">
+      <div class="hud-stats">
+        <div class="stat-pill">⭐ Memories: <span id="unlocked-count">0</span> / 4</div>
+        <div class="stat-pill">⚡ XP: <span id="xp-count">0</span></div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <h2>🗺️ The Brother-Sister Memory Quest</h2>
+      <p>Beat each mini-challenge to unwrap your photos & notes!</p>
+    </div>
+
+    <div class="quest-grid">
+
+      <!-- LEVEL 1: pic2.jpg -->
+      <article class="quest-card" id="card-1">
+        <div class="level-tag">Level 01 • Tiny Bodyguard</div>
+        <div class="minigame-box">
+          <p>Tap the mystery gift <strong>3 times</strong> to unwrap!</p>
+          <button class="gift-btn" id="gift-tap-btn">🎁</button>
+          <small id="gift-tap-status" style="color: var(--muted);">Taps left: 3</small>
+        </div>
+        <div class="memory-content">
+          <div class="photo-frame">
+            <img src="pic2.jpg" alt="Action Hero Kiddo">
+          </div>
+          <div class="memory-note">
+            <h3>Day-One Protector Mode</h3>
+            <p>
+              Exhibit A of you taking your job as the protective brother way too seriously since childhood.
+              Even back then, you walked around like you were guarding the whole neighborhood—and honestly, you haven't changed a bit.
+              Thank you for always having my back, standing up for me, and making sure I'm okay no matter what. You've been a real one from day one.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- LEVEL 2: pic3.jpg -->
+      <article class="quest-card" id="card-2">
+        <div class="level-tag">Level 02 • Mystery Tiles</div>
+        <div class="minigame-box">
+          <p>Tap all <strong>4 tiles</strong> to uncover this memory!</p>
+          <div class="tile-grid">
+            <button class="mystery-tile" onclick="clearTile(this)">✨</button>
+            <button class="mystery-tile" onclick="clearTile(this)">🎀</button>
+            <button class="mystery-tile" onclick="clearTile(this)">🥳</button>
+            <button class="mystery-tile" onclick="clearTile(this)">⭐</button>
+          </div>
+          <small id="tile-status" style="color: var(--muted);">4 tiles left</small>
+        </div>
+        <div class="memory-content">
+          <div class="photo-frame">
+            <img src="pic3.jpg" alt="Laughing Kiddo">
+          </div>
+          <div class="memory-note">
+            <h3>The Bow & The Big Laugh</h3>
+            <p>
+              Whoever put that little red bow on this picture deserves an award—because look at that pure, unfiltered laugh!
+              That smile right there is my favorite version of you. No matter how stressful life gets, your energy, your terrible jokes,
+              and the way you laugh like nobody's watching always remind me not to take life too seriously. Never lose this kid inside you.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- LEVEL 3: pic4.jpg -->
+      <article class="quest-card" id="card-3">
+        <div class="level-tag">Level 03 • Pop the Party</div>
+        <div class="minigame-box">
+          <p>Pop all <strong>3 balloons</strong> to reveal this memory!</p>
+          <div class="balloons-row">
+            <span class="balloon" onclick="popBalloon(this)">🎈</span>
+            <span class="balloon" onclick="popBalloon(this)">🎈</span>
+            <span class="balloon" onclick="popBalloon(this)">🎈</span>
+          </div>
+          <small id="balloon-status" style="color: var(--muted);">3 left!</small>
+        </div>
+        <div class="memory-content">
+          <div class="photo-frame rotate-fix">
+            <img src="pic4.jpg" alt="Puppy Filter Mirror Selfie">
+          </div>
+          <div class="memory-note">
+            <h3>Trying to Look Cool (With Puppy Ears)</h3>
+            <p>
+              Only you could wear a sharp black shirt, strike a serious mirror-selfie pose, and still slap a giant pixel puppy filter on your face.
+              And honestly? That sums you up perfectly—half cool, half absolute goofball. Thanks for every late-night rant, every pointless meme,
+              and every moment where you were just unapologetically you.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- LEVEL 4: pic5.jpg -->
+      <article class="quest-card" id="card-4">
+        <div class="level-tag">Level 04 • Sibling Power-Up</div>
+        <div class="minigame-box">
+          <p>Tap to charge up the <strong>Brotherhood Meter</strong>!</p>
+          <div class="charge-bar">
+            <div class="charge-fill" id="charge-fill"></div>
+          </div>
+          <button class="btn-small" id="charge-btn">⚡ Charge! (0%)</button>
+        </div>
+        <div class="memory-content">
+          <div class="photo-frame">
+            <img src="pic5.jpg" alt="Suit Glow Up">
+          </div>
+          <div class="memory-note">
+            <h3>Look at You Now</h3>
+            <p>
+              From a tiny kid with a toy gun to sitting there looking sharp, composed, and ready to take on the world—I couldn't be prouder of the man you've become.
+              Watching you grow, handle things with maturity, and still stay humble and kind means the world to me.
+              You deserve every bit of success, happiness, and peace coming your way.
+            </p>
+          </div>
+        </div>
+      </article>
+
+    </div>
+
+    <div class="finale-cta" id="finale-cta">
+      <h2>🎉 All 4 Levels Cleared!</h2>
+      <p style="color: var(--muted); margin: 8px 0 18px;">You hit 100% Birthday XP. Ready for your final wish?</p>
+      <button class="btn-primary" id="go-finale-btn">🎂 Unlock Final Birthday Wish</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: FINAL CAKE & WISH -->
+  <section id="screen-finale" class="screen">
+    <div class="cake-stage">
+      <div class="badge">🏆 FINAL BOSS CLEARED</div>
+      <h2>Make a Wish, <span style="color: var(--secondary);">Bro</span>!</h2>
+      <p style="color: var(--muted); margin-top: 6px;" id="cake-prompt">Tap the cake to blow out the candles!</p>
+
+      <div class="cake-emoji" id="cake-btn">🎂</div>
+
+      <div class="final-letter" id="final-letter">
+        <h3 style="color: var(--secondary); margin-bottom: 10px;">To my brother for life,</h3>
+        <p>
+          Happy Birthday!! We may not share the same mother, but the bond we share is pure family—and nothing could ever replace it.
+          Thank you for being someone I can trust blindly, laugh with endlessly, and count on without ever having to ask twice.
+          <br><br>
+          I pray this new year brings you huge wins, strong health, zero stress, and everything your heart is quietly working toward.
+          No matter how busy or grown-up life gets, you will always have a sister cheering the loudest in your corner.
+          <br><br>
+          <strong>— Always your sister & best friend 💛</strong>
+        </p>
+        <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn-small" onclick="fireConfetti()">🎊 Throw More Confetti</button>
+          <button class="btn-small" style="background: #2b2754; color: #fff;" onclick="switchScreen('screen-quest')">⬅ Back to Memories</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.14, type = 'triangle', vol = 0.07) {
+      try {
+        const ctx = getAudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playUnlockChime() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((note, i) => {
+        setTimeout(() => playTone(note, 0.2, 'sine', 0.08), i * 75);
+      });
+    }
+
+    const bdayNotes = [
+      [392, 320], [392, 180], [440, 450], [392, 450], [523.25, 450], [493.88, 850],
+      [392, 320], [392, 180], [440, 450], [392, 450], [587.33, 450], [523.25, 850],
+      [392, 320], [392, 180], [783.99, 450], [659.25, 450], [523.25, 450], [493.88, 450], [440, 750],
+      [698.46, 320], [698.46, 180], [659.25, 450], [523.25, 450], [587.33, 450], [523.25, 950]
+    ];
+    let fallbackRunning = false;
+    let noteIdx = 0;
+
+    function startFallbackMelody() {
+      if (fallbackRunning) return;
+      fallbackRunning = true;
+      function nextNote() {
+        if (!fallbackRunning) return;
+        const [freq, ms] = bdayNotes[noteIdx % bdayNotes.length];
+        playTone(freq, (ms / 1000) * 0.9, 'sine', 0.045);
+        noteIdx++;
+        setTimeout(nextNote, ms);
+      }
+      nextNote();
+    }
+
+    const bgMusic = document.getElementById('bg-music');
+    let musicStarted = false;
+
+    function ensureMusicPlaying() {
+      if (musicStarted) return;
+      bgMusic.play().then(() => {
+        musicStarted = true;
+        fallbackRunning = false;
+      }).catch(() => {
+        if (bgMusic.error || bgMusic.networkState === 3) {
+          musicStarted = true;
+          startFallbackMelody();
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', ensureMusicPlaying);
+    ['pointerdown', 'keydown', 'touchstart'].forEach(evt => {
+      window.addEventListener(evt, () => {
+        if (!musicStarted) {
+          bgMusic.play().then(() => {
+            musicStarted = true;
+            fallbackRunning = false;
+          }).catch(() => {
+            musicStarted = true;
+            startFallbackMelody();
+          });
+        }
+      }, { once: true });
+    });
+
+    function switchScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+      ensureMusicPlaying();
+      playUnlockChime();
+      switchScreen('screen-quest');
+    });
+
+    let unlocked = 0;
+    const totalLevels = 4;
+
+    function unlockCard(cardId) {
+      const card = document.getElementById(cardId);
+      if (card.classList.contains('unlocked')) return;
+      card.classList.add('unlocked');
+      unlocked++;
+      playUnlockChime();
+      fireConfetti(50);
+
+      document.getElementById('unlocked-count').textContent = unlocked;
+      document.getElementById('xp-count').textContent = unlocked * 250;
+      document.getElementById('progress-fill').style.width = (unlocked / totalLevels) * 100 + '%';
+
+      if (unlocked === totalLevels) {
+        setTimeout(() => {
+          document.getElementById('finale-cta').classList.add('visible');
+          fireConfetti(90);
+        }, 450);
+      }
+    }
+
+    let giftTaps = 3;
+    document.getElementById('gift-tap-btn').addEventListener('click', () => {
+      giftTaps--;
+      playTone(440 + (3 - giftTaps) * 100, 0.1);
+      if (giftTaps > 0) {
+        document.getElementById('gift-tap-status').textContent = `Taps left: ${giftTaps}`;
+      } else {
+        unlockCard('card-1');
+      }
+    });
+
+    let tilesLeft = 4;
+    window.clearTile = function(btn) {
+      if (btn.classList.contains('cleared')) return;
+      btn.classList.add('cleared');
+      tilesLeft--;
+      playTone(520 + (4 - tilesLeft) * 80, 0.1);
+      document.getElementById('tile-status').textContent = tilesLeft > 0 ? `${tilesLeft} left` : 'Cleared!';
+      if (tilesLeft === 0) setTimeout(() => unlockCard('card-2'), 220);
+    };
+
+    let balloonsLeft = 3;
+    window.popBalloon = function(el) {
+      if (el.classList.contains('popped')) return;
+      el.classList.add('popped');
+      playTone(640, 0.08, 'square', 0.05);
+      balloonsLeft--;
+      document.getElementById('balloon-status').textContent = balloonsLeft > 0 ? `${balloonsLeft} left!` : 'Popped!';
+      if (balloonsLeft === 0) setTimeout(() => unlockCard('card-3'), 250);
+    };
+
+    let charge = 0;
+    document.getElementById('charge-btn').addEventListener('click', () => {
+      charge = Math.min(100, charge + 25);
+      playTone(300 + charge * 4, 0.1);
+      document.getElementById('charge-fill').style.width = charge + '%';
+      document.getElementById('charge-btn').textContent = `⚡ Charge! (${charge}%)`;
+      if (charge >= 100) setTimeout(() => unlockCard('card-4'), 200);
+    });
+
+    document.getElementById('go-finale-btn').addEventListener('click', () => switchScreen('screen-finale'));
+
+    let cakeBlown = false;
+    document.getElementById('cake-btn').addEventListener('click', () => {
+      if (cakeBlown) return;
+      cakeBlown = true;
+      document.getElementById('cake-btn').textContent = '🍰✨';
+      document.getElementById('cake-prompt').textContent = 'Wish sent to the universe! 🎉';
+      document.getElementById('final-letter').classList.add('visible');
+      playUnlockChime();
+      fireConfetti(140);
+    });
+
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    window.fireConfetti = function(count = 70) {
+      const colors = ['#ff6b6b', '#ffd166', '#4ecdc4', '#a882ff', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 100,
+          w: 7 + Math.random() * 6,
+          h: 10 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 4,
+          vy: 3 + Math.random() * 4,
+          rot: Math.random() * 360,
+          vr: (Math.random() - 0.5) * 8
+        });
+      }
+    };
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.y < canvas.height + 30);
+      particles.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      requestAnimationFrame(animateConfetti);
+    }
+    animateConfetti();
+  </script>
+</body>
+</html>
